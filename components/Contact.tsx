@@ -1,9 +1,14 @@
 
 import React, { useState } from 'react';
+import { ContactInfo } from '../types';
 import { CONTACT_INFO } from '../constants';
-import { submitContactMessage } from '../services/firebase';
+import { submitInquiry } from '../services/api';
 
-const Contact: React.FC = () => {
+interface ContactProps {
+  contactInfo?: ContactInfo;
+}
+
+const Contact: React.FC<ContactProps> = ({ contactInfo = CONTACT_INFO }) => {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [deviceType, setDeviceType] = useState('Pilih Peralatan...');
@@ -19,14 +24,12 @@ const Contact: React.FC = () => {
     setErrorMessage('');
 
     try {
-      // 1. Submit to Firebase
-      await submitContactMessage({
+      // 1. Submit to Node.js + MySQL Backend API
+      await submitInquiry({
         name,
         phone,
         deviceType: deviceType === 'Pilih Peralatan...' ? 'Lainnya' : deviceType,
         description,
-        createdAt: Date.now(),
-        status: 'pending',
       });
 
       // 2. Build WhatsApp API link
@@ -37,7 +40,7 @@ const Contact: React.FC = () => {
 *Jenis Alat:* ${deviceType === 'Pilih Peralatan...' ? 'Lainnya' : deviceType}
 *Deskripsi Kerusakan:* ${description}`;
 
-      const waUrl = `${CONTACT_INFO.whatsappUrl}?text=${encodeURIComponent(waMessage)}`;
+      const waUrl = `${contactInfo.whatsappUrl}?text=${encodeURIComponent(waMessage)}`;
       setWhatsappLink(waUrl);
       setIsSuccess(true);
       setIsSubmitting(false);
@@ -185,7 +188,7 @@ const Contact: React.FC = () => {
                   </div>
                   <div>
                     <h4 className="font-bold mb-1">Workshop</h4>
-                    <p className="opacity-70 text-sm">{CONTACT_INFO.shortAddress}</p>
+                    <p className="opacity-70 text-sm">{contactInfo.shortAddress}</p>
                   </div>
                 </div>
                 <div className="flex gap-4">
@@ -194,7 +197,7 @@ const Contact: React.FC = () => {
                   </div>
                   <div>
                     <h4 className="font-bold mb-1">Telepon & WA</h4>
-                    <p className="opacity-70 text-sm">{CONTACT_INFO.phoneDisplay}</p>
+                    <p className="opacity-70 text-sm">{contactInfo.phoneDisplay}</p>
                   </div>
                 </div>
                 <div className="flex gap-4">
@@ -203,7 +206,7 @@ const Contact: React.FC = () => {
                   </div>
                   <div>
                     <h4 className="font-bold mb-1">Jam Operasional</h4>
-                    <p className="opacity-70 text-sm">{CONTACT_INFO.hours}<br/>{CONTACT_INFO.hoursClosed}</p>
+                    <p className="opacity-70 text-sm">{contactInfo.hours}<br/>{contactInfo.hoursClosed}</p>
                   </div>
                 </div>
               </div>
@@ -212,7 +215,7 @@ const Contact: React.FC = () => {
             <div className="mt-12 rounded-2xl overflow-hidden h-48 shadow-inner border border-white/10">
               <iframe 
                 title="Lokasi Workshop Bang Ipul"
-                src={CONTACT_INFO.mapEmbedUrl}
+                src={contactInfo.mapEmbedUrl}
                 width="100%" 
                 height="100%" 
                 style={{ border: 0 }} 

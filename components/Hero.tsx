@@ -34,11 +34,11 @@ const Hero: React.FC<HeroProps> = ({ navigate }) => {
                 Pesan Service Sekarang
               </button>
               <button 
-                onClick={() => navigate(View.SHOP)}
-                className="px-8 py-4 border-2 border-slate-200 text-slate-700 rounded-xl font-bold hover:bg-slate-50 transition-all flex items-center justify-center gap-2"
+                onClick={() => navigate(View.TRACKING)}
+                className="px-8 py-4 border-2 border-amber-500 text-amber-700 bg-amber-50 rounded-xl font-bold hover:bg-amber-100 transition-all flex items-center justify-center gap-2"
               >
-                <i className="fas fa-shopping-bag"></i>
-                Cari Barang Bekas
+                <i className="fas fa-qrcode"></i>
+                Cek Status Servis
               </button>
             </div>
           </div>

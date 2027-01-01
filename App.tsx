@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { View, Product, BlogPost, Testimonial } from './types';
+import { View, Product, BlogPost, Testimonial, ContactInfo } from './types';
 import { PRODUCTS, BLOG_POSTS, TESTIMONIALS, CONTACT_INFO } from './constants';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
@@ -8,54 +8,71 @@ import Services from './components/Services';
 import Shop from './components/Shop';
 import Blog from './components/Blog';
 import BlogDetail from './components/BlogDetail';
+import Tracking from './components/Tracking';
 import About from './components/About';
 import Contact from './components/Contact';
 import Footer from './components/Footer';
 import AIHelper from './components/AIHelper';
-import AdminPanel from './components/AdminPanel';
-import { getProducts, getBlogs, getTestimonials } from './services/firebase';
+import { getProducts, getBlogs, getTestimonials, getSettings, ADMIN_PANEL_URL } from './services/api';
 
 const App: React.FC = () => {
   const [currentView, setCurrentView] = useState<View>(View.LANDING);
   const [cartCount, setCartCount] = useState(0);
   const [selectedBlogId, setSelectedBlogId] = useState<number | null>(null);
+  const [trackingCode, setTrackingCode] = useState<string>('');
 
   const [products, setProducts] = useState<Product[]>(PRODUCTS);
   const [blogs, setBlogs] = useState<BlogPost[]>(BLOG_POSTS);
   const [testimonials, setTestimonials] = useState<Testimonial[]>(TESTIMONIALS);
+  const [contactInfo, setContactInfo] = useState<ContactInfo>(CONTACT_INFO);
 
-  // Synchronize on application startup with Dynamic Database in Firestore
+  // Synchronize with Node.js + MySQL REST API
   useEffect(() => {
     let isMounted = true;
-    const fetchDynamicDatabase = async () => {
+    const fetchDynamicData = async () => {
       try {
-        const [cloudProducts, cloudBlogs, cloudTestimonials] = await Promise.all([
+        const [apiProducts, apiBlogs, apiTestimonials, apiSettings] = await Promise.all([
           getProducts(),
           getBlogs(),
-          getTestimonials()
+          getTestimonials(),
+          getSettings(),
         ]);
         if (isMounted) {
-          setProducts(cloudProducts);
-          setBlogs(cloudBlogs);
-          setTestimonials(cloudTestimonials);
+          setProducts(apiProducts);
+          setBlogs(apiBlogs);
+          setTestimonials(apiTestimonials);
+          setContactInfo(apiSettings);
         }
       } catch (error) {
-        console.error("Gagal mematangkan data dari cloud database:", error);
+        console.error('Gagal memuat data dari backend MySQL:', error);
       }
     };
-    fetchDynamicDatabase();
+    fetchDynamicData();
     return () => { isMounted = false; };
   }, []);
 
   useEffect(() => {
     const handleHashChange = () => {
-      const hash = window.location.hash.replace('#', '');
-      
-      if (Object.values(View).includes(hash as View)) {
-        setCurrentView(hash as View);
+      const rawHash = window.location.hash.replace(/^#/, '');
+      const [hashPath, hashQuery] = rawHash.split('?');
+      const urlParams = new URLSearchParams(window.location.search);
+      const queryCek = urlParams.get('cek') || urlParams.get('kode');
+
+      if (hashPath === 'cek' || hashPath === 'tracking') {
+        const hp = new URLSearchParams(hashQuery || '');
+        const code = hp.get('kode') || hp.get('code') || queryCek || '';
+        setTrackingCode(code);
+        setCurrentView(View.TRACKING);
         setSelectedBlogId(null);
-      } else if (hash.startsWith('blog-') || hash.startsWith('blog/')) {
-        const idStr = hash.split('-').pop() || hash.split('/').pop() || '';
+      } else if (!hashPath && queryCek) {
+        setTrackingCode(queryCek);
+        setCurrentView(View.TRACKING);
+        setSelectedBlogId(null);
+      } else if (Object.values(View).includes(hashPath as View)) {
+        setCurrentView(hashPath as View);
+        setSelectedBlogId(null);
+      } else if (hashPath.startsWith('blog-') || hashPath.startsWith('blog/')) {
+        const idStr = hashPath.split('-').pop() || hashPath.split('/').pop() || '';
         const id = parseInt(idStr, 10);
         if (!isNaN(id)) {
           setSelectedBlogId(id);
@@ -215,7 +232,7 @@ const App: React.FC = () => {
                         </div>
                         <div>
                           <h4 className="font-bold mb-1">Alamat Lengkap</h4>
-                          <p className="opacity-70 text-sm">{CONTACT_INFO.address}</p>
+                          <p className="opacity-70 text-sm">{contactInfo.address}</p>
                         </div>
                       </div>
                       <div className="flex gap-4">
@@ -224,7 +241,7 @@ const App: React.FC = () => {
                         </div>
                         <div>
                           <h4 className="font-bold mb-1">Email Kami</h4>
-                          <p className="opacity-70 text-sm">{CONTACT_INFO.email}</p>
+                          <p className="opacity-70 text-sm">{contactInfo.email}</p>
                         </div>
                       </div>
                       <div className="flex gap-4">
@@ -233,20 +250,26 @@ const App: React.FC = () => {
                         </div>
                         <div>
                           <h4 className="font-bold mb-1">WhatsApp Center</h4>
-                          <p className="opacity-70 text-sm">{CONTACT_INFO.whatsapp}</p>
+                          <p className="opacity-70 text-sm">{contactInfo.whatsapp}</p>
                         </div>
                       </div>
                     </div>
-                    <div className="mt-10 flex gap-4">
-                      <a href={CONTACT_INFO.googleMapsUrl} target="_blank" rel="noreferrer" className="px-6 py-3 bg-white text-slate-900 rounded-xl font-bold hover:bg-amber-500 hover:text-white transition-all">
+                    <div className="mt-10 flex flex-wrap gap-4">
+                      <a href={contactInfo.googleMapsUrl} target="_blank" rel="noreferrer" className="px-6 py-3 bg-white text-slate-900 rounded-xl font-bold hover:bg-amber-500 hover:text-white transition-all">
                         Buka di Google Maps
                       </a>
+                      <button
+                        onClick={() => navigate(View.TRACKING)}
+                        className="px-6 py-3 bg-amber-500 text-slate-950 rounded-xl font-bold hover:bg-amber-400 transition-all"
+                      >
+                        <i className="fas fa-qrcode mr-2"></i>Cek Status Servis
+                      </button>
                     </div>
                   </div>
                   <div className="rounded-3xl overflow-hidden h-[400px] shadow-2xl border-4 border-white/10">
                     <iframe 
                       title="Lokasi Bang Ipul"
-                      src={CONTACT_INFO.mapEmbedUrl}
+                      src={contactInfo.mapEmbedUrl}
                       width="100%" 
                       height="100%" 
                       style={{ border: 0 }} 
@@ -260,6 +283,9 @@ const App: React.FC = () => {
           </>
         )}
 
+        {currentView === View.TRACKING && (
+          <Tracking initialCode={trackingCode} contactInfo={contactInfo} />
+        )}
         {currentView === View.SHOP && <Shop onAddToCart={addToCart} products={products} />}
         {currentView === View.BLOG && (
           selectedBlogId !== null ? (
@@ -270,6 +296,7 @@ const App: React.FC = () => {
                   <BlogDetail 
                     post={selectedPost} 
                     allBlogs={blogs} 
+                    whatsappUrl={contactInfo.whatsappUrl}
                     onBack={() => navigate(View.BLOG)} 
                     onSelectBlog={navigateToBlogDetail}
                   />
@@ -283,22 +310,30 @@ const App: React.FC = () => {
           )
         )}
         {currentView === View.ABOUT && <About />}
-        {currentView === View.CONTACT && <Contact />}
+        {currentView === View.CONTACT && <Contact contactInfo={contactInfo} />}
         {currentView === View.ADMIN && (
-          <AdminPanel 
-            products={products} 
-            setProducts={setProducts} 
-            blogs={blogs} 
-            setBlogs={setBlogs} 
-            testimonials={testimonials}
-            setTestimonials={setTestimonials}
-            onGoBack={() => navigate(View.LANDING)} 
-          />
+          <div className="pt-32 pb-20 px-4 min-h-screen bg-slate-50 flex items-center justify-center">
+            <div className="bg-white rounded-3xl shadow-xl border border-slate-100 p-8 max-w-md w-full text-center">
+              <div className="w-16 h-16 bg-blue-100 text-blue-900 rounded-2xl flex items-center justify-center text-2xl mx-auto mb-5">
+                <i className="fas fa-lock"></i>
+              </div>
+              <h3 className="text-2xl font-bold text-blue-950 mb-2">Panel Admin Pindah ke Backend</h3>
+              <p className="text-slate-600 text-sm mb-6">
+                Kelola servis, blog, produk, ulasan, dan alamat kios kini tersedia di panel admin mobile-friendly berbasis Node.js & MySQL.
+              </p>
+              <a
+                href={ADMIN_PANEL_URL}
+                className="inline-flex items-center justify-center gap-2 w-full py-3.5 px-6 bg-blue-900 hover:bg-blue-800 text-white font-bold rounded-xl transition-all"
+              >
+                <i className="fas fa-arrow-up-right-from-square"></i> Buka Panel Admin
+              </a>
+            </div>
+          </div>
         )}
       </main>
 
       <AIHelper />
-      <Footer navigate={navigate} />
+      <Footer navigate={navigate} contactInfo={contactInfo} />
     </div>
   );
 };

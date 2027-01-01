@@ -17,6 +17,7 @@ import {
 interface BlogDetailProps {
   post: BlogPost;
   allBlogs: BlogPost[];
+  whatsappUrl?: string;
   onBack: () => void;
   onSelectBlog: (id: number) => void;
 }
@@ -24,6 +25,7 @@ interface BlogDetailProps {
 const BlogDetail: React.FC<BlogDetailProps> = ({ 
   post, 
   allBlogs, 
+  whatsappUrl = 'https://wa.me/6281226827922',
   onBack, 
   onSelectBlog 
 }) => {
@@ -89,7 +91,7 @@ const BlogDetail: React.FC<BlogDetailProps> = ({
   // Tech consultation custom WA link
   const getConsultationLink = () => {
     const textMsg = `Halo Bang Ipul, saya baru saja membaca artikel "${post.title}" di website Anda dan ingin berkonsultasi seputar perbaikan elektronik rumah tangga saya.`;
-    return `https://wa.me/628123456789?text=${encodeURIComponent(textMsg)}`;
+    return `${whatsappUrl}?text=${encodeURIComponent(textMsg)}`;
   };
 
   return (

@@ -22,6 +22,7 @@ const Navbar: React.FC<NavbarProps> = ({ currentView, navigate, cartCount }) => 
 
   const navItems = [
     { label: 'Beranda', view: View.LANDING },
+    { label: 'Cek Servis', view: View.TRACKING },
     { label: 'Belanja', view: View.SHOP },
     { label: 'Blog', view: View.BLOG },
     { label: 'Tentang Kami', view: View.ABOUT },
